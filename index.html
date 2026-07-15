@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>月下人狼 · 复古社交推理局</title>
+  <meta name="description" content="月下人狼——一款复古气质的社交推理游戏。夜里辨影，昼间表决，找出藏在邻里之间的狼。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Noto+Serif+SC:wght@400;600;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #14110e;
+      --forest: #1c2e1f;
+      --forest-mid: #2f4a34;
+      --bone: #ebe2d0;
+      --gold: #b8974a;
+      --gold-soft: #d4bc78;
+      --blood: #7a1f1f;
+      --rule: rgba(20, 17, 14, 0.18);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      color: var(--ink);
+      background: var(--bone);
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    img { display: block; max-width: 100%; height: auto; }
+    a { color: inherit; text-decoration: none; }
+
+    .grain {
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      opacity: 0.07;
+      mix-blend-mode: multiply;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      animation: grain-shift 1.2s steps(2) infinite;
+    }
+
+    @keyframes grain-shift {
+      0% { transform: translate(0, 0); }
+      50% { transform: translate(-1.5%, 1%); }
+      100% { transform: translate(1%, -1.2%); }
+    }
+
+    .topbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.35rem 4vw;
+      color: var(--bone);
+      mix-blend-mode: difference;
+    }
+
+    .topbar-mark {
+      font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.18em;
+    }
+
+    .topbar-en {
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+
+    .hero {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      align-items: end;
+      color: var(--bone);
+      isolation: isolate;
+      overflow: hidden;
+    }
+
+    .hero-art {
+      position: absolute;
+      inset: 0;
+      z-index: -2;
+    }
+
+    .hero-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 35%;
+      transform: scale(1.06);
+      animation: hero-drift 22s var(--ease) infinite alternate;
+    }
+
+    @keyframes hero-drift {
+      from { transform: scale(1.06) translate3d(0, 0, 0); }
+      to { transform: scale(1.12) translate3d(-1.2%, 1%, 0); }
+    }
+
+    .hero-veil {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        linear-gradient(90deg, rgba(12, 14, 11, 0.78) 0%, rgba(12, 14, 11, 0.35) 48%, rgba(12, 14, 11, 0.18) 100%),
+        linear-gradient(0deg, rgba(12, 14, 11, 0.88) 0%, rgba(12, 14, 11, 0.15) 42%, transparent 68%);
+    }
+
+    .hero-moon {
+      position: absolute;
+      top: 11%;
+      right: 14%;
+      width: min(12vw, 110px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, var(--gold-soft), var(--gold) 55%, transparent 72%);
+      opacity: 0.35;
+      filter: blur(1px);
+      animation: moon-breath 5.5s ease-in-out infinite;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    @keyframes moon-breath {
+      0%, 100% { opacity: 0.28; transform: scale(1); }
+      50% { opacity: 0.48; transform: scale(1.06); }
+    }
+
+    .hero-copy {
+      width: min(720px, 92vw);
+      padding: 0 4vw 9vh;
+      animation: rise 1.1s var(--ease) both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand {
+      font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+      font-size: clamp(3.4rem, 9vw, 7rem);
+      line-height: 0.95;
+      letter-spacing: 0.12em;
+      text-indent: 0.12em;
+      margin-bottom: 1.1rem;
+      text-shadow: 0 2px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand span {
+      display: block;
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+      font-size: 0.22em;
+      letter-spacing: 0.35em;
+      margin-top: 0.85rem;
+      opacity: 0.78;
+      text-indent: 0;
+    }
+
+    .hero-line {
+      font-size: clamp(1.15rem, 2.4vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.75rem;
+      max-width: 18em;
+    }
+
+    .hero-sub {
+      font-size: 0.98rem;
+      line-height: 1.75;
+      max-width: 28em;
+      opacity: 0.86;
+      margin-bottom: 1.85rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem 1rem;
+      align-items: center;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1.5px solid var(--gold);
+      background: var(--gold);
+      color: var(--ink);
+      font-family: "Noto Serif SC", serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.18em;
+      padding: 0.95rem 1.55rem;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease), background 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.35);
+    }
+
+    .btn:hover {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+      background: var(--gold-soft);
+    }
+
+    .btn:active { transform: translate(3px, 3px) scale(0.99); box-shadow: none; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--bone);
+      border-color: rgba(235, 226, 208, 0.55);
+      box-shadow: none;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(235, 226, 208, 0.08);
+      transform: none;
+      box-shadow: none;
+    }
+
+    .section {
+      padding: clamp(4.5rem, 10vw, 8rem) 4vw;
+      position: relative;
+    }
+
+    .section-inner {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+    }
+
+    .kicker {
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+      letter-spacing: 0.22em;
+      font-size: 0.95rem;
+      color: var(--forest-mid);
+      margin-bottom: 0.65rem;
+    }
+
+    .section h2 {
+      font-family: "ZCOOL XiaoWei", "Noto Serif SC", serif;
+      font-size: clamp(2rem, 4.8vw, 3.2rem);
+      letter-spacing: 0.14em;
+      line-height: 1.15;
+      margin-bottom: 0.9rem;
+    }
+
+    .lede {
+      font-size: 1.05rem;
+      line-height: 1.85;
+      max-width: 34em;
+      color: rgba(20, 17, 14, 0.78);
+    }
+
+    .ritual {
+      background:
+        radial-gradient(ellipse at top, rgba(184, 151, 74, 0.08), transparent 55%),
+        var(--bone);
+    }
+
+    .ritual-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: clamp(2rem, 5vw, 4rem);
+      align-items: center;
+      margin-top: 2.75rem;
+    }
+
+    .ritual-figure { position: relative; }
+
+    .ritual-figure::before {
+      content: "";
+      position: absolute;
+      inset: 12px -12px -12px 12px;
+      border: 1px solid var(--rule);
+      z-index: 0;
+    }
+
+    .ritual-figure img {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      filter: contrast(1.05) saturate(0.92);
+      box-shadow: 0 18px 40px rgba(20, 17, 14, 0.16);
+    }
+
+    .beat-list {
+      list-style: none;
+      display: grid;
+      gap: 1.65rem;
+    }
+
+    .beat {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1rem 1.25rem;
+      align-items: start;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    }
+
+    .beat.in { opacity: 1; transform: none; }
+
+    .beat-num {
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+      font-size: 1.55rem;
+      color: var(--blood);
+      line-height: 1;
+      padding-top: 0.15rem;
+      min-width: 2.2rem;
+    }
+
+    .beat h3 {
+      font-size: 1.2rem;
+      letter-spacing: 0.12em;
+      margin-bottom: 0.35rem;
+    }
+
+    .beat p {
+      font-size: 0.98rem;
+      line-height: 1.75;
+      color: rgba(20, 17, 14, 0.72);
+    }
+
+    .roles {
+      background: var(--forest);
+      color: var(--bone);
+    }
+
+    .roles .kicker { color: var(--gold-soft); }
+    .roles .lede { color: rgba(235, 226, 208, 0.78); }
+
+    .role-rail {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: clamp(1.25rem, 3vw, 2.25rem);
+      margin-top: 3rem;
+    }
+
+    .role {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 0.8s var(--ease), transform 0.8s var(--ease);
+    }
+
+    .role.in { opacity: 1; transform: none; }
+    .role:nth-child(2) { transition-delay: 0.12s; }
+    .role:nth-child(3) { transition-delay: 0.24s; }
+
+    .role-frame {
+      overflow: hidden;
+      border: 1px solid rgba(235, 226, 208, 0.18);
+      margin-bottom: 1.15rem;
+      background: #0f1410;
+    }
+
+    .role-frame img {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      transition: transform 1.2s var(--ease);
+      filter: sepia(0.12) contrast(1.04);
+    }
+
+    .role:hover .role-frame img { transform: scale(1.04); }
+
+    .role h3 {
+      font-family: "ZCOOL XiaoWei", serif;
+      font-size: 1.55rem;
+      letter-spacing: 0.16em;
+      margin-bottom: 0.35rem;
+    }
+
+    .role .en {
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+      font-size: 0.95rem;
+      color: var(--gold-soft);
+      margin-bottom: 0.7rem;
+      display: block;
+    }
+
+    .role p {
+      font-size: 0.95rem;
+      line-height: 1.7;
+      color: rgba(235, 226, 208, 0.72);
+    }
+
+    .closing {
+      background:
+        linear-gradient(180deg, rgba(20, 17, 14, 0.55), rgba(20, 17, 14, 0.78)),
+        url("assets/hero-village-moon.png") center 40% / cover no-repeat;
+      color: var(--bone);
+      text-align: center;
+      min-height: 62vh;
+      display: grid;
+      place-items: center;
+    }
+
+    .closing-inner {
+      width: min(680px, 92vw);
+      padding: 4rem 0;
+    }
+
+    .closing h2 {
+      font-family: "ZCOOL XiaoWei", serif;
+      font-size: clamp(2.1rem, 5vw, 3.4rem);
+      letter-spacing: 0.16em;
+      margin: 0.7rem 0 1rem;
+    }
+
+    .closing p {
+      line-height: 1.8;
+      opacity: 0.84;
+      margin-bottom: 1.8rem;
+    }
+
+    .closing .btn { box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); }
+
+    footer {
+      background: var(--ink);
+      color: rgba(235, 226, 208, 0.55);
+      padding: 1.4rem 4vw;
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      letter-spacing: 0.08em;
+    }
+
+    footer .en {
+      font-family: "IM Fell English", serif;
+      font-style: italic;
+    }
+
+    @media (max-width: 860px) {
+      .ritual-grid,
+      .role-rail { grid-template-columns: 1fr; }
+      .hero-moon { width: 72px; right: 8%; top: 14%; }
+      .topbar { mix-blend-mode: normal; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .hero-art img { transform: none; }
+      .beat, .role { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-mark">月下人狼</div>
+    <div class="topbar-en">Est. Village Night</div>
+  </header>
+
+  <section class="hero" aria-label="首页">
+    <div class="hero-art">
+      <img src="assets/hero-village-moon.png" alt="月光照亮的复古村庄木刻插图" width="1920" height="1080" />
+    </div>
+    <div class="hero-veil" aria-hidden="true"></div>
+    <div class="hero-moon" aria-hidden="true"></div>
+
+    <div class="hero-copy">
+      <h1 class="brand">月下人狼<span>Werewolf · Letterpress Edition</span></h1>
+      <p class="hero-line">夜里辨影，昼间表决。</p>
+      <p class="hero-sub">一款带有铅印与木刻气质的社交推理局。邻里围坐，信任瓦解，找出藏在灯火之间的狼。</p>
+      <div class="cta-row">
+        <a class="btn" href="#ritual">翻开局规</a>
+        <a class="btn btn-ghost" href="#roles">认识身份</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ritual" id="ritual">
+    <div class="section-inner">
+      <p class="kicker">The Night Ritual</p>
+      <h2>三幕循环</h2>
+      <p class="lede">没有复杂规则堆叠。整晚只重复三件事：入夜、揭晓、表决。紧张感来自人，而不是说明书。</p>
+
+      <div class="ritual-grid">
+        <figure class="ritual-figure">
+          <img src="assets/council-table.png" alt="空荡议事圆桌与中央灯笼的木刻插图" width="1200" height="900" />
+        </figure>
+
+        <ol class="beat-list">
+          <li class="beat">
+            <span class="beat-num">I</span>
+            <div>
+              <h3>入夜</h3>
+              <p>灯熄。狼人彼此确认，先知窥探一人。其余人在黑暗里等待——也在怀疑。</p>
+            </div>
+          </li>
+          <li class="beat">
+            <span class="beat-num">II</span>
+            <div>
+              <h3>揭晓</h3>
+              <p>天亮。少了一人，多了一桩无人认领的事。发言开始，语气比证据更危险。</p>
+            </div>
+          </li>
+          <li class="beat">
+            <span class="beat-num">III</span>
+            <div>
+              <h3>表决</h3>
+              <p>圆桌中央只剩下一票。放逐，或放过。下一轮月色，会记得今晚的选择。</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section roles" id="roles">
+    <div class="section-inner">
+      <p class="kicker">Dramatis Personae</p>
+      <h2>身份谱</h2>
+      <p class="lede">每个人都只拿到一张纸。纸上写着你是谁——以及你不能说出来的事。</p>
+
+      <div class="role-rail">
+        <article class="role">
+          <div class="role-frame">
+            <img src="assets/role-villager.png" alt="提着灯笼的村民木刻肖像" width="1024" height="1024" />
+          </div>
+          <h3>村民</h3>
+          <span class="en">The Villager</span>
+          <p>没有特殊能力，却握有人数。你的武器是观察、提问，以及敢于在表决时出手。</p>
+        </article>
+
+        <article class="role">
+          <div class="role-frame">
+            <img src="assets/role-werewolf.png" alt="人狼半化身的木刻肖像" width="1024" height="1024" />
+          </div>
+          <h3>狼人</h3>
+          <span class="en">The Wolf</span>
+          <p>夜里猎杀，昼间伪装。你要让怀疑落在别人身上——最好落在最会说话的人身上。</p>
+        </article>
+
+        <article class="role">
+          <div class="role-frame">
+            <img src="assets/role-seer.png" alt="蒙眼先知的木刻肖像" width="1024" height="1024" />
+          </div>
+          <h3>先知</h3>
+          <span class="en">The Seer</span>
+          <p>每晚可查验一人。真相稀薄而珍贵；说得太早，你自己也会成为猎物。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing" id="begin">
+    <div class="closing-inner">
+      <p class="kicker" style="color: var(--gold-soft);">Open the Box</p>
+      <h2>今晚，开一局</h2>
+      <p>六人以上即可围坐。关掉大灯，留下一盏灯笼，把规则折进夜色里。</p>
+      <a class="btn" href="#ritual">准备入夜</a>
+    </div>
+  </section>
+
+  <footer>
+    <span>月下人狼 · 复古社交推理</span>
+    <span class="en">Printed for the long night.</span>
+  </footer>
+
+  <script>
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("in");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.22 });
+
+    document.querySelectorAll(".beat, .role").forEach((el) => io.observe(el));
+  </script>
+</body>
+</html>
